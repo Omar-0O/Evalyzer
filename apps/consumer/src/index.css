@@ -1,0 +1,182 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: 'Cairo', 'IBM Plex Sans Arabic', 'Outfit', sans-serif;
+  --font-serif: 'Cairo', 'IBM Plex Sans Arabic', 'Outfit', sans-serif;
+  --font-arabic: 'Cairo', 'IBM Plex Sans Arabic', sans-serif;
+
+  /* Warm Porcelain & Editorial Charcoal Tokens */
+  --color-background: #F6F4F0;
+  --color-foreground: #181715;
+
+  --color-card: rgba(255, 255, 255, 0.72);
+  --color-card-foreground: #181715;
+
+  --color-popover: rgba(255, 255, 255, 0.9);
+  --color-popover-foreground: #181715;
+
+  --color-primary: #181715;
+  --color-primary-foreground: #FAF8F4;
+
+  --color-secondary: #EFECE6;
+  --color-secondary-foreground: #181715;
+
+  --color-muted: #EFECE6;
+  --color-muted-foreground: #66615B;
+
+  --color-accent: #F4EFE8;
+  --color-accent-foreground: #181715;
+
+  --color-destructive: #B91C1C;
+  --color-destructive-foreground: #FAFAFA;
+
+  --color-border: rgba(24, 23, 21, 0.08);
+  --color-input: rgba(24, 23, 21, 0.14);
+  --color-ring: #6B2D45;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+
+  /* Editorial Botanical & Clinical Accents */
+  --accent-plum: #6B2D45;
+  --accent-sand: #C9A97E;
+  --accent-sage: #2F6B55;
+
+  /* Legacy Gradient Variables Kept Compatible & Softened */
+  --gradient-glow: linear-gradient(135deg, rgba(245, 214, 198, 0.65) 0%, rgba(235, 212, 226, 0.55) 60%, rgba(214, 230, 236, 0.45) 100%);
+  --gradient-brand: linear-gradient(135deg, #F1D5C8 0%, #E7C9DA 55%, #D5E4EC 100%);
+  --gradient-button: linear-gradient(90deg, #181715 0%, #3A2A31 100%);
+}
+
+@layer utilities {
+  .font-display {
+    font-family: 'Cairo', 'IBM Plex Sans Arabic', 'Outfit', sans-serif;
+    letter-spacing: -0.015em;
+  }
+
+  /* Ambient Warm Depth Canvas for Frosted Glass Refraction */
+  .editorial-canvas {
+    background-color: #F6F4F0;
+    background-image:
+      radial-gradient(62rem 40rem at 88% -8%, rgba(226, 189, 176, 0.34) 0%, transparent 62%),
+      radial-gradient(50rem 36rem at 8% 12%, rgba(212, 224, 219, 0.34) 0%, transparent 60%),
+      radial-gradient(54rem 42rem at 52% 96%, rgba(232, 214, 188, 0.28) 0%, transparent 64%);
+  }
+
+  /* Signature Frosted Glass Blur Surfaces */
+  .glass-surface {
+    background: rgba(255, 255, 255, 0.68);
+    backdrop-filter: blur(22px) saturate(165%);
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    box-shadow: 0 14px 40px -18px rgba(24, 23, 21, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  .glass-bar {
+    background: rgba(250, 248, 244, 0.76);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border-color: rgba(24, 23, 21, 0.08);
+  }
+
+  .glass-pill {
+    background: rgba(255, 255, 255, 0.62);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(24, 23, 21, 0.09);
+  }
+
+  .glass-elevated {
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 24px 60px -20px rgba(24, 23, 21, 0.22);
+  }
+
+  .editorial-btn {
+    background-color: #181715;
+    color: #FAF8F4;
+    border-radius: 9999px;
+    transition: background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+  }
+
+  .editorial-btn:hover {
+    background-color: #2D2B27;
+    box-shadow: 0 12px 26px -14px rgba(24, 23, 21, 0.5);
+  }
+
+  .organic-card {
+    background: rgba(255, 255, 255, 0.68);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    border-radius: 1.5rem;
+    box-shadow: 0 14px 40px -18px rgba(24, 23, 21, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  .moss-btn {
+    background: #181715;
+    color: #FAF8F4;
+    font-weight: 600;
+    border-radius: 1rem;
+    transition: background-color 180ms ease, box-shadow 180ms ease;
+  }
+
+  .moss-btn:hover {
+    background: #2D2B27;
+    box-shadow: 0 12px 24px -12px rgba(24, 23, 21, 0.42);
+  }
+
+  .terracotta-btn {
+    background-color: #181715;
+    color: #FAF8F4;
+    border-radius: 1rem;
+    transition: opacity 200ms ease;
+  }
+
+  .terracotta-btn:hover {
+    opacity: 0.92;
+  }
+
+  .gold-gradient {
+    background: #181715;
+    color: #FAF8F4;
+  }
+
+  .text-gradient-brand {
+    color: #6B2D45;
+  }
+
+  .shadow-soft {
+    box-shadow: 0 14px 42px -16px rgba(24, 23, 21, 0.10);
+  }
+
+  .studio-frame {
+    background: linear-gradient(180deg, rgba(239, 236, 230, 0.72) 0%, rgba(246, 244, 240, 0.9) 100%);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dir-rtl {
+    direction: rtl;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+    line-height: 1.7;
+  }
+}

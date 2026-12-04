@@ -1,0 +1,41 @@
+name: evalyzer_mobile
+description: "Evalyzer — Eva Cosmetics Personalized Skin & Hair Care Consumer App"
+publish_to: 'none'
+version: 2.1.0+1
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.6.2
+  dio: ^5.7.0
+  flutter_secure_storage: ^9.2.2
+  shared_preferences: ^2.3.3
+  google_fonts: ^6.2.1
+  geolocator: ^13.0.2
+  url_launcher: ^6.3.1
+  web_socket_channel: ^3.0.1
+  flutter_tts: ^4.2.0
+  speech_to_text: ^7.0.0
+  image_picker: ^1.1.2
+  mobile_scanner: ^6.0.2
+  qr_flutter: ^4.1.0
+  fl_chart: ^0.69.2
+  intl: any
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/products/

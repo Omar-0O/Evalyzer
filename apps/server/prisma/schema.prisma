@@ -1,0 +1,502 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  phone        String?
+  address      String?
+  gender       String?   @default("female")
+  ageGroup     String?   @default("18-29")
+  region       String    @default("CAIRO")
+  role         String    @default("CONSUMER") // CONSUMER | PHARMACIST | PHARMACY_ADMIN | DATA_TEAM | ADMIN
+  status       String    @default("ACTIVE")   // ACTIVE | SUSPENDED | INACTIVE
+  pharmacyId   String?
+  pharmacy     Pharmacy? @relation(fields: [pharmacyId], references: [id])
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  allergies       UserAllergy[]
+  goals           UserGoal[]
+  wishlist        WishlistItem[]
+  skinProfiles    SkinProfile[]
+  routines        Routine[]
+  orders          Order[]
+  progressEntries ProgressEntry[]
+  feedbacks       Feedback[]
+  qrSessions      QrSession[]
+  createdKiosks   PharmacyKiosk[]
+  refreshTokens   RefreshToken[]
+
+  @@index([pharmacyId])
+  @@index([role])
+  @@index([phone])
+}
+
+model Ingredient {
+  id                String  @id @default(cuid())
+  name              String  @unique
+  nameAr            String
+  functionDesc      String
+  isCommonAllergen  Boolean @default(false)
+  avoidForSensitive Boolean @default(false)
+
+  products  ProductIngredient[]
+  allergies UserAllergy[]
+}
+
+model Goal {
+  id        String @id @default(cuid())
+  code      String @unique
+  name      String
+  nameAr    String
+  appliesTo String @default("SKIN") // SKIN | HAIR | BOTH
+
+  products ProductGoal[]
+  users    UserGoal[]
+}
+
+model Product {
+  id                String   @id @default(cuid())
+  sku               String   @unique
+  name              String
+  nameAr            String
+  brand             String   @default("Eva Cosmetics")
+  category          String   // SKINCARE | HAIRCARE
+  subCategory       String   // CLEANSER | TONER | SERUM | EYE_CARE | MOISTURIZER | SUNSCREEN | SHAMPOO | CONDITIONER | HAIR_MASK | HAIR_SERUM | SCALP_TREATMENT
+  description       String
+  descriptionAr     String
+  howToUse          String
+  howToUseAr        String
+  priceEgp          Float
+  imageUrl          String
+  suitableSkinTypes String   @default("[]") // JSON array of skin types
+  suitableHairTypes String   @default("[]") // JSON array of hair types
+  targetConcerns    String   @default("[]") // JSON array of concern codes
+  status            String   @default("ACTIVE") // ACTIVE | DRAFT
+  rating            Float    @default(4.7)
+  reviewCount       Int      @default(42)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  ingredients   ProductIngredient[]
+  goals         ProductGoal[]
+  routineItems  RoutineItem[]
+  inventory     PharmacyInventory[]
+  orderItems    OrderItem[]
+  wishlistItems WishlistItem[]
+  feedbacks     Feedback[]
+
+  @@index([category, status])
+}
+
+model ProductIngredient {
+  productId       String
+  ingredientId    String
+  isKeyIngredient Boolean    @default(false)
+  product         Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  ingredient      Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+
+  @@id([productId, ingredientId])
+  @@index([ingredientId])
+}
+
+model ProductGoal {
+  productId String
+  goalId    String
+  weight    Int     @default(10)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  goal      Goal    @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@id([productId, goalId])
+  @@index([goalId])
+}
+
+model UserAllergy {
+  userId       String
+  ingredientId String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+
+  @@id([userId, ingredientId])
+  @@index([ingredientId])
+}
+
+model UserGoal {
+  userId String
+  goalId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goal   Goal   @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@id([userId, goalId])
+  @@index([goalId])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([productId])
+}
+
+model SkinProfile {
+  id                  String   @id @default(cuid())
+  userId              String?
+  user                User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  gender              String   @default("female")
+  ageGroup            String   @default("18-29")
+  region              String   @default("CAIRO")
+  skinType            String   // OILY | DRY | COMBINATION | NORMAL
+  skinConcerns        String   @default("[]") // JSON array
+  isSensitive         Boolean  @default(false)
+  hairType            String   @default("WAVY")
+  hairConcerns        String   @default("[]") // JSON array
+  goals               String   @default("[]") // JSON array
+  avoidIngredientIds  String   @default("[]") // JSON array
+  currentProductsNote String?
+  weatherSummary      String?
+  source              String   @default("WEB") // WEB | PWA | BOOTH_QR | PHARMACY_GUEST
+  pharmacyId          String?
+  pharmacy            Pharmacy? @relation(fields: [pharmacyId], references: [id])
+  createdAt           DateTime @default(now())
+
+  routines Routine[]
+
+  @@index([userId])
+  @@index([pharmacyId])
+  @@index([region])
+}
+
+model Routine {
+  id            String       @id @default(cuid())
+  userId        String?
+  user          User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  skinProfileId String
+  skinProfile   SkinProfile  @relation(fields: [skinProfileId], references: [id], onDelete: Cascade)
+  pharmacyId    String?
+  pharmacy      Pharmacy?    @relation(fields: [pharmacyId], references: [id])
+  name          String
+  summary       String
+  weatherNote   String?
+  isSaved       Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+
+  items           RoutineItem[]
+  qrSessions      QrSession[]
+  progressEntries ProgressEntry[]
+  feedbacks       Feedback[]
+
+  @@index([userId])
+  @@index([skinProfileId])
+  @@index([pharmacyId])
+}
+
+model RoutineItem {
+  id             String  @id @default(cuid())
+  routineId      String
+  routine        Routine @relation(fields: [routineId], references: [id], onDelete: Cascade)
+  domain         String  // SKINCARE | HAIRCARE
+  timeOfDay      String  // AM | PM | BOTH | WEEKLY
+  stepOrder      Int
+  stepTitle      String
+  stepTitleAr    String
+  productId      String
+  product        Product @relation(fields: [productId], references: [id])
+  dosage         String
+  instructions   String
+  instructionsAr String
+  reason         String
+  reasonAr       String
+
+  @@index([routineId])
+  @@index([productId])
+}
+
+model Pharmacy {
+  id        String   @id @default(cuid())
+  name      String
+  code      String   @unique
+  region    String   @default("CAIRO")
+  address   String
+  phone     String
+  latitude  Float?
+  longitude Float?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  staff        User[]
+  kiosks       PharmacyKiosk[]
+  inventory    PharmacyInventory[]
+  promotions   PharmacyPromotion[]
+  qrSessions   QrSession[]
+  orders       Order[]
+  skinProfiles SkinProfile[]
+  routines     Routine[]
+}
+
+model PharmacyKiosk {
+  id              String   @id @default(cuid())
+  pharmacyId      String
+  createdByUserId String
+  name            String
+  kioskCode       String   @unique
+  deviceLabel     String?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  pharmacy        Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  createdByUser   User     @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+
+  @@index([pharmacyId])
+  @@index([createdByUserId])
+}
+
+model PharmacyInventory {
+  id            String   @id @default(cuid())
+  pharmacyId    String
+  productId     String
+  stockQty      Int      @default(20)
+  localPriceEgp Float?
+  updatedAt     DateTime @updatedAt
+  pharmacy      Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([pharmacyId, productId])
+  @@index([productId])
+}
+
+model Promotion {
+  id             String   @id @default(cuid())
+  title          String
+  description    String
+  region         String   @default("ALL")
+  discountPct    Float
+  validFrom      DateTime
+  validTo        DateTime
+  productIds     String   @default("[]")
+  isActiveGlobal Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  pharmacyLinks PharmacyPromotion[]
+}
+
+model PharmacyPromotion {
+  id          String    @id @default(cuid())
+  pharmacyId  String
+  promotionId String
+  isActive    Boolean   @default(true)
+  pharmacy    Pharmacy  @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  promotion   Promotion @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+
+  @@unique([pharmacyId, promotionId])
+  @@index([promotionId])
+}
+
+model QrSession {
+  id         String    @id @default(cuid())
+  token      String    @unique
+  type       String    // BOOTH_LOGIN | PURCHASE_ROUTINE
+  pharmacyId String?
+  pharmacy   Pharmacy? @relation(fields: [pharmacyId], references: [id])
+  userId     String?
+  user       User?     @relation(fields: [userId], references: [id])
+  routineId  String?
+  routine    Routine?  @relation(fields: [routineId], references: [id])
+  status     String    @default("PENDING") // PENDING | SCANNED | COMPLETED | EXPIRED
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+
+  @@index([pharmacyId])
+  @@index([userId])
+  @@index([routineId])
+}
+
+model Order {
+  id              String    @id @default(cuid())
+  orderNumber     String    @unique
+  userId          String?
+  user            User?     @relation(fields: [userId], references: [id])
+  pharmacyId      String?
+  pharmacy        Pharmacy? @relation(fields: [pharmacyId], references: [id])
+  channel           String    @default("ONLINE") // ONLINE | IN_STORE
+  status            String    @default("PENDING") // PENDING | PAID | COMPLETED | CANCELLED
+  shippingStatus    String    @default("PENDING") // PENDING | PROCESSING | SHIPPED | DELIVERED | CANCELLED
+  totalEgp          Float
+  discountEgp       Float     @default(0)
+  appliedPromoTitle String?
+  shippingAddress   String?
+  customerPhone   String?
+  region          String    @default("CAIRO")
+  createdAt       DateTime  @default(now())
+
+  items    OrderItem[]
+  payments Payment[]
+
+  @@index([userId])
+  @@index([pharmacyId])
+  @@index([region])
+}
+
+model OrderItem {
+  id           String  @id @default(cuid())
+  orderId      String
+  order        Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId    String
+  product      Product @relation(fields: [productId], references: [id])
+  quantity     Int     @default(1)
+  unitPriceEgp Float
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model Payment {
+  id             String   @id @default(cuid())
+  orderId        String
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider       String   @default("MOCK") // PAYMOB | MOCK | CASH_IN_STORE
+  method         String   @default("CARD") // CARD | ONLINE_CARD | CASH
+  transactionRef String
+  amountEgp      Float
+  status         String   @default("SUCCESS") // PENDING | SUCCESS | FAILED
+  rawMeta        String?
+  createdAt      DateTime @default(now())
+
+  @@index([orderId])
+}
+
+model BeautyArticle {
+  id              String   @id @default(cuid())
+  title           String
+  titleAr         String
+  category        String   @default("SKINCARE") // SKINCARE | HAIRCARE | INGREDIENTS | LIFESTYLE
+  contentType     String   @default("ARTICLE")  // ARTICLE | TIP | VIDEO
+  summary         String
+  summaryAr       String
+  bodyHtml        String
+  videoUrl        String?
+  coverImage      String?
+  targetSkinTypes String   @default("[]")
+  isPublished     Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model ProgressEntry {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  routineId       String?
+  routine         Routine? @relation(fields: [routineId], references: [id])
+  weekNumber      Int      @default(1)
+  hydrationScore  Int      @default(70)
+  clarityScore    Int      @default(70)
+  comfortScore    Int      @default(75)
+  hairHealthScore Int      @default(75)
+  notes           String?
+  createdAt       DateTime @default(now())
+
+  @@index([userId])
+  @@index([routineId])
+}
+
+model Feedback {
+  id                String   @id @default(cuid())
+  userId            String?
+  user              User?    @relation(fields: [userId], references: [id])
+  routineId         String?
+  routine           Routine? @relation(fields: [routineId], references: [id])
+  productId         String?
+  product           Product? @relation(fields: [productId], references: [id])
+  rating            Int      @default(5)
+  sentiment         String   @default("POSITIVE") // POSITIVE | NEUTRAL | NEGATIVE
+  comment           String
+  extractedKeywords String   @default("[]")
+  region            String   @default("CAIRO")
+  createdAt         DateTime @default(now())
+
+  @@index([userId])
+  @@index([routineId])
+  @@index([productId])
+}
+
+model AiModelConfig {
+  id             String   @id @default(cuid())
+  key            String   @unique // NLP_VOICE | RECOMMENDATION_ENGINE | COMPUTER_VISION
+  name           String
+  version        String
+  provider       String
+  status         String   @default("ACTIVE") // ACTIVE | TRAINING | ERROR
+  accuracyScore  Float    @default(94.2)
+  lastDeployedAt DateTime @default(now())
+  configJson     String   @default("{}")
+}
+
+model RegionalSetting {
+  id                 String  @id @default(cuid())
+  region             String  @unique
+  nameEn             String
+  nameAr             String
+  language           String  @default("ar-EG")
+  currency           String  @default("EGP")
+  isProductAvailable Boolean @default(true)
+  localPromoBanner   String?
+  demandIndex        Int     @default(75)
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  adminId     String?
+  adminEmail  String
+  action      String
+  entityType  String
+  entityId    String?
+  details     String
+  ipAddress   String   @default("127.0.0.1")
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model OtpCode {
+  id         String    @id @default(cuid())
+  phone      String
+  codeHash   String
+  purpose    String    @default("PHONE_LOGIN") // PHONE_LOGIN | PASSWORD_RESET
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, purpose])
+  @@index([expiresAt])
+}

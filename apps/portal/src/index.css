@@ -1,0 +1,147 @@
+@import "tailwindcss";
+
+:root {
+  --gradient-brand: linear-gradient(135deg, #F1D5C8 0%, #E7C9DA 55%, #D5E4EC 100%);
+  --portal-bg: #F5F3EF;
+  --portal-surface: rgba(255, 255, 255, 0.72);
+  --portal-border: rgba(24, 23, 21, 0.08);
+  --portal-ink: #181715;
+  --accent-plum: #6B2D45;
+  --accent-sand: #C9A97E;
+}
+
+@layer base {
+  body {
+    font-family: 'Cairo', 'IBM Plex Sans Arabic', 'Outfit', sans-serif;
+    background-color: var(--portal-bg);
+    color: var(--portal-ink);
+    line-height: 1.68;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.font-display {
+  font-family: 'Cairo', 'IBM Plex Sans Arabic', 'Outfit', sans-serif;
+  letter-spacing: -0.015em;
+}
+
+.portal-canvas {
+  background-color: #F5F3EF;
+  background-image:
+    radial-gradient(60rem 36rem at 90% -6%, rgba(226, 189, 176, 0.28) 0%, transparent 62%),
+    radial-gradient(48rem 34rem at 6% 14%, rgba(209, 222, 217, 0.28) 0%, transparent 60%),
+    radial-gradient(50rem 40rem at 55% 96%, rgba(232, 214, 188, 0.24) 0%, transparent 64%);
+}
+
+.obsidian-canvas {
+  background-color: #0E1013;
+  background-image:
+    radial-gradient(56rem 34rem at 85% -4%, rgba(168, 128, 92, 0.16) 0%, transparent 62%),
+    radial-gradient(46rem 32rem at 12% 18%, rgba(52, 92, 108, 0.18) 0%, transparent 60%),
+    radial-gradient(48rem 38rem at 52% 94%, rgba(107, 45, 69, 0.16) 0%, transparent 64%);
+}
+
+.glass-surface {
+  background: rgba(255, 255, 255, 0.70);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: 0 14px 38px -18px rgba(24, 23, 21, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.glass-bar {
+  background: rgba(250, 248, 244, 0.78);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border-color: rgba(24, 23, 21, 0.08);
+}
+
+.glass-elevated {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 24px 60px -20px rgba(24, 23, 21, 0.24);
+}
+
+.glass-dark {
+  background: rgba(23, 25, 29, 0.72);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 16px 42px -18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.portal-card {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: 0 12px 32px -16px rgba(24, 23, 21, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+}
+
+.brand-accent-bar {
+  background: linear-gradient(90deg, #6B2D45 0%, #C9A97E 100%);
+}
+
+.gold-btn {
+  background-color: #181715;
+  color: #FAF8F4;
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.gold-btn:hover {
+  background-color: #2D2B27;
+  box-shadow: 0 10px 22px -12px rgba(24, 23, 21, 0.42);
+}
+
+.soft-btn {
+  background-color: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #27272A;
+  border: 1px solid rgba(24, 23, 21, 0.10);
+  transition: all 180ms ease;
+}
+
+.soft-btn:hover {
+  background-color: rgba(255, 255, 255, 0.92);
+  border-color: rgba(24, 23, 21, 0.18);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  body,
+  .obsidian-canvas,
+  .portal-canvas {
+    background: #FFFFFF !important;
+    color: #111111 !important;
+  }
+
+  header,
+  nav,
+  button,
+  select,
+  .no-print {
+    display: none !important;
+  }
+
+  .glass-dark,
+  .glass-surface,
+  .portal-card {
+    background: #FFFFFF !important;
+    color: #111111 !important;
+    border: 1px solid #D4D4D8 !important;
+    box-shadow: none !important;
+  }
+}

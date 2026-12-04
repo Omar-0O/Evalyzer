@@ -1,0 +1,39 @@
+{
+  "name": "@evalyzer/server",
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test": "tsx --test src/__tests__/platform.test.ts",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@evalyzer/shared": "*",
+    "@google/genai": "^1.38.0",
+    "@prisma/client": "6.16.3",
+    "bcryptjs": "2.4.3",
+    "cors": "2.8.5",
+    "dotenv": "16.5.0",
+    "express": "4.21.2",
+    "express-rate-limit": "8.0.1",
+    "helmet": "6.2.0",
+    "jsonwebtoken": "9.0.2",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@types/cors": "2.8.19",
+    "@types/express": "4.17.21",
+    "@types/express-serve-static-core": "4.19.6",
+    "@types/jsonwebtoken": "9.0.9",
+    "@types/node": "24.10.0",
+    "@types/supertest": "6.0.3",
+    "prisma": "6.16.3",
+    "supertest": "6.3.4",
+    "tsx": "4.21.0",
+    "typescript": "^5.6.3"
+  }
+}
