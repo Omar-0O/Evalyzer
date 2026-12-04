@@ -46,4 +46,4 @@ jobs:
         run: flutter test
       - name: Build Flutter Web bundle
         working-directory: apps/mobile
-        run: flutter build web --no-tree-shake-icons --dart-define=API_BASE_URL=https://evalyzer-mobile.omar-nail774.workers.dev/api
+        run: flutter build web --no-tree-shake-icons

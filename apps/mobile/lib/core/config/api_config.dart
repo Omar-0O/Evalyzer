@@ -5,7 +5,13 @@ class ApiConfig {
 
   static String get baseUrl {
     if (_overrideUrl.isNotEmpty) return _overrideUrl;
-    if (kIsWeb) return 'http://localhost:4000/api';
+    if (kIsWeb) {
+      final host = Uri.base.host;
+      if (host == 'localhost' || host == '127.0.0.1') {
+        return 'http://localhost:4000/api';
+      }
+      return '${Uri.base.origin}/api';
+    }
     if (defaultTargetPlatform == TargetPlatform.android) {
       return 'http://10.0.2.2:4000/api';
     }

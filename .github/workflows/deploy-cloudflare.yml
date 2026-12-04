@@ -12,9 +12,8 @@ on:
         type: choice
         options:
           - all
-          - mobile
-          - portal
           - consumer
+          - portal
 
 jobs:
   deploy-cloudflare:
@@ -36,34 +35,33 @@ jobs:
           fi
 
       - uses: actions/setup-node@v4
-        if: steps.check_secrets.outputs.configured == 'true'
+        if: steps.check_secrets.outputs.configured == 'true' && (inputs.target == 'all' || inputs.target == 'portal' || github.event_name == 'push')
         with:
           node-version: 22
           cache: npm
 
       - name: Install Node workspace dependencies
-        if: steps.check_secrets.outputs.configured == 'true'
+        if: steps.check_secrets.outputs.configured == 'true' && (inputs.target == 'all' || inputs.target == 'portal' || github.event_name == 'push')
         run: npm install --legacy-peer-deps
 
-      - name: Build shared, consumer, and portal bundles
-        if: steps.check_secrets.outputs.configured == 'true'
+      - name: Build shared and portal bundles
+        if: steps.check_secrets.outputs.configured == 'true' && (inputs.target == 'all' || inputs.target == 'portal' || github.event_name == 'push')
         run: |
           npm run build --workspace=@evalyzer/shared
-          npm run build --workspace=@evalyzer/consumer
           npm run build --workspace=@evalyzer/portal
 
       - uses: subosito/flutter-action@v2
-        if: steps.check_secrets.outputs.configured == 'true' && (inputs.target == 'all' || inputs.target == 'mobile' || github.event_name == 'push')
+        if: steps.check_secrets.outputs.configured == 'true' && (inputs.target == 'all' || inputs.target == 'consumer' || github.event_name == 'push')
         with:
           channel: 'stable'
           cache: true
 
       - name: Build Flutter Consumer Web bundle
-        if: steps.check_secrets.outputs.configured == 'true' && (inputs.target == 'all' || inputs.target == 'mobile' || github.event_name == 'push')
+        if: steps.check_secrets.outputs.configured == 'true' && (inputs.target == 'all' || inputs.target == 'consumer' || github.event_name == 'push')
         working-directory: apps/mobile
         run: |
           flutter pub get
-          flutter build web --no-tree-shake-icons --dart-define=API_BASE_URL=https://evalyzer-mobile.omar-nail774.workers.dev/api
+          flutter build web --no-tree-shake-icons
 
       - name: Deploy targets to Cloudflare Workers Static Assets
         if: steps.check_secrets.outputs.configured == 'true'

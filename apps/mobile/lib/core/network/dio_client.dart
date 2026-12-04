@@ -85,6 +85,12 @@ String extractApiError(Object error, {bool isAr = true}) {
     if (data is Map && data['error'] is String && (data['error'] as String).isNotEmpty) {
       return data['error'] as String;
     }
+    final status = error.response?.statusCode;
+    if (status == 502 || status == 503 || status == 504 || (status != null && status >= 520 && status <= 530)) {
+      return isAr
+          ? 'السيرفر غير متصل حالياً (رمز $status)، حاول مجدداً بعد لحظات'
+          : 'Backend temporarily unreachable (HTTP $status). Please retry.';
+    }
     if (error.type == DioExceptionType.connectionTimeout ||
         error.type == DioExceptionType.connectionError) {
       return isAr ? 'تعذر الاتصال بالسيرفر، تأكد من تشغيل الـ API' : 'Unable to reach Evalyzer server';

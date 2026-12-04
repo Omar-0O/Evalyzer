@@ -11,18 +11,18 @@ const MAX_ASSET_BYTES = 25 * 1024 * 1024;
 const COMPATIBILITY_DATE = '2026-12-04';
 
 const TARGETS = {
-  mobile: {
-    workerName: 'evalyzer-mobile',
+  consumer: {
+    workerName: 'evalyzer-consumer',
     assetsDir: path.join(ROOT_DIR, 'apps', 'mobile', 'build', 'web'),
   },
   portal: {
     workerName: 'evalyzer-portal',
     assetsDir: path.join(ROOT_DIR, 'apps', 'portal', 'dist'),
   },
-  consumer: {
-    workerName: 'evalyzer-consumer',
-    assetsDir: path.join(ROOT_DIR, 'apps', 'consumer', 'dist'),
-  },
+};
+
+const TARGET_ALIASES = {
+  mobile: 'consumer',
 };
 
 const MIME_MAP = {
@@ -95,9 +95,10 @@ async function cfRequest(url, options = {}) {
 }
 
 async function deployTarget(key, { accountId, apiToken, apiOrigin, workerCode, dryRun }) {
-  const cfg = TARGETS[key];
+  const resolvedKey = TARGET_ALIASES[key] || key;
+  const cfg = TARGETS[resolvedKey];
   if (!cfg) {
-    throw new Error(`Unknown target "${key}". Valid targets: all, mobile, portal, consumer`);
+    throw new Error(`Unknown target "${key}". Valid targets: all, consumer, portal`);
   }
   if (!fs.existsSync(cfg.assetsDir)) {
     throw new Error(`Build directory missing for "${key}": ${cfg.assetsDir}`);
@@ -115,7 +116,7 @@ async function deployTarget(key, { accountId, apiToken, apiOrigin, workerCode, d
     console.log(
       JSON.stringify({
         dryRun: true,
-        target: key,
+        target: resolvedKey,
         workerName: cfg.workerName,
         assetsDir: path.relative(ROOT_DIR, cfg.assetsDir).replace(/\\/g, '/'),
         fileCount: entries.length,

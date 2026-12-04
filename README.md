@@ -134,17 +134,18 @@ flutter run --dart-define=API_BASE_URL=http://127.0.0.1:4000/api
 
 ## Cloudflare Workers Deployment & GitHub CI/CD
 
-All three frontends are deployed on **Cloudflare Workers Static Assets** via `cloudflare/worker.js` and `scripts/deploy-cloudflare.mjs`, with `/api/*` and fallback `/products/*` requests proxied to `API_ORIGIN`:
+The primary consumer experience (**Flutter Consumer App**, `apps/mobile`) and the **Staff Operations Portal** (`apps/portal`) are deployed on **Cloudflare Workers Static Assets** via `cloudflare/worker.js` and `scripts/deploy-cloudflare.mjs`, with `/api/*` and fallback `/products/*` requests proxied to `API_ORIGIN` *(note: `apps/consumer` is retained in the repo as legacy/kiosk reference and product studio asset source)*:
 
 | Target | Worker Name | Live URL | Source Bundle |
 |---|---|---|---|
-| **Flutter Consumer App** | `evalyzer-mobile` | https://evalyzer-mobile.omar-nail774.workers.dev | `apps/mobile/build/web` |
+| **Flutter Consumer App** | `evalyzer-consumer` | https://evalyzer-consumer.omar-nail774.workers.dev | `apps/mobile/build/web` |
 | **Operations Portal** | `evalyzer-portal` | https://evalyzer-portal.omar-nail774.workers.dev | `apps/portal/dist` |
-| **Consumer Web & Kiosk** | `evalyzer-consumer` | https://evalyzer-consumer.omar-nail774.workers.dev | `apps/consumer/dist` |
+
+*(Legacy alias `https://evalyzer-mobile.omar-nail774.workers.dev` redirects `301` to `https://evalyzer-consumer.omar-nail774.workers.dev`.)*
 
 ### Automated GitHub Actions (`.github/workflows/`)
 - **`ci.yml`:** Runs the TypeScript/Node workspace test & build suite **plus** the `flutter-mobile` job (`flutter pub get`, `flutter analyze --no-fatal-infos`, `flutter test`, and `flutter build web`).
-- **`deploy-cloudflare.yml`:** Automatically builds all workspaces + Flutter Web (`apps/mobile`) and deploys them to Cloudflare Workers on every push to `main` (or manually via `workflow_dispatch` for `all`, `mobile`, `portal`, or `consumer`).
+- **`deploy-cloudflare.yml`:** Automatically builds `@evalyzer/portal` + **Flutter Consumer App (`apps/mobile`)** and deploys them to `evalyzer-portal` and `evalyzer-consumer` on every push to `main` (or manually via `workflow_dispatch` for `all`, `consumer`, or `portal`).
 
 To enable automated deploys in GitHub Actions, configure these repository **Secrets / Variables** (`Settings → Secrets and variables → Actions`):
 - `CLOUDFLARE_API_TOKEN` *(Secret — Workers Scripts Edit)*
@@ -154,10 +155,10 @@ To enable automated deploys in GitHub Actions, configure these repository **Secr
 ### Manual Deployment from Terminal
 
 ```bash
-# Dry-run all 3 targets (mobile, portal, consumer)
+# Dry-run both Cloudflare targets (consumer = Flutter apps/mobile, portal = apps/portal)
 node scripts/deploy-cloudflare.mjs --target=all --dry-run
 
-# Deploy all targets (or only Flutter mobile)
+# Deploy all targets (or only Flutter Consumer App)
 CLOUDFLARE_ACCOUNT_ID="<id>" CLOUDFLARE_API_TOKEN="<token>" npm run deploy:cloudflare
-CLOUDFLARE_ACCOUNT_ID="<id>" CLOUDFLARE_API_TOKEN="<token>" npm run deploy:mobile
+CLOUDFLARE_ACCOUNT_ID="<id>" CLOUDFLARE_API_TOKEN="<token>" npm run deploy:consumer
 ```
