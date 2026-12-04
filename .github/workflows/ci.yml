@@ -26,3 +26,24 @@ jobs:
         run: npm test
       - name: Build all workspaces
         run: npm run build
+
+  flutter-mobile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+      - name: Get Flutter dependencies
+        working-directory: apps/mobile
+        run: flutter pub get
+      - name: Analyze Flutter app
+        working-directory: apps/mobile
+        run: flutter analyze --no-fatal-infos
+      - name: Run Flutter unit & widget tests
+        working-directory: apps/mobile
+        run: flutter test
+      - name: Build Flutter Web bundle
+        working-directory: apps/mobile
+        run: flutter build web --no-tree-shake-icons --dart-define=API_BASE_URL=https://evalyzer-mobile.omar-nail774.workers.dev/api

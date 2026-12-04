@@ -129,3 +129,35 @@ flutter run --dart-define=API_BASE_URL=http://127.0.0.1:4000/api
 | **Data Team** | Operations Portal | `http://localhost:5174/data-team` | `datateam@evalyzer.com` |
 | **Platform Admin** | Operations Portal | `http://localhost:5174/admin` | `admin@evalyzer.com` |
 | **Backend REST API** | Express + Prisma 6 | `http://localhost:4000/api` | — |
+
+---
+
+## Cloudflare Workers Deployment & GitHub CI/CD
+
+All three frontends are deployed on **Cloudflare Workers Static Assets** via `cloudflare/worker.js` and `scripts/deploy-cloudflare.mjs`, with `/api/*` and fallback `/products/*` requests proxied to `API_ORIGIN`:
+
+| Target | Worker Name | Live URL | Source Bundle |
+|---|---|---|---|
+| **Flutter Consumer App** | `evalyzer-mobile` | https://evalyzer-mobile.omar-nail774.workers.dev | `apps/mobile/build/web` |
+| **Operations Portal** | `evalyzer-portal` | https://evalyzer-portal.omar-nail774.workers.dev | `apps/portal/dist` |
+| **Consumer Web & Kiosk** | `evalyzer-consumer` | https://evalyzer-consumer.omar-nail774.workers.dev | `apps/consumer/dist` |
+
+### Automated GitHub Actions (`.github/workflows/`)
+- **`ci.yml`:** Runs the TypeScript/Node workspace test & build suite **plus** the `flutter-mobile` job (`flutter pub get`, `flutter analyze --no-fatal-infos`, `flutter test`, and `flutter build web`).
+- **`deploy-cloudflare.yml`:** Automatically builds all workspaces + Flutter Web (`apps/mobile`) and deploys them to Cloudflare Workers on every push to `main` (or manually via `workflow_dispatch` for `all`, `mobile`, `portal`, or `consumer`).
+
+To enable automated deploys in GitHub Actions, configure these repository **Secrets / Variables** (`Settings → Secrets and variables → Actions`):
+- `CLOUDFLARE_API_TOKEN` *(Secret — Workers Scripts Edit)*
+- `CLOUDFLARE_ACCOUNT_ID` *(Secret — Cloudflare Account ID)*
+- `EVALYZER_API_ORIGIN` *(Optional Variable/Secret — persistent HTTPS origin of `@evalyzer/server`, e.g., Railway / Render / Cloudflare Tunnel URL)*
+
+### Manual Deployment from Terminal
+
+```bash
+# Dry-run all 3 targets (mobile, portal, consumer)
+node scripts/deploy-cloudflare.mjs --target=all --dry-run
+
+# Deploy all targets (or only Flutter mobile)
+CLOUDFLARE_ACCOUNT_ID="<id>" CLOUDFLARE_API_TOKEN="<token>" npm run deploy:cloudflare
+CLOUDFLARE_ACCOUNT_ID="<id>" CLOUDFLARE_API_TOKEN="<token>" npm run deploy:mobile
+```

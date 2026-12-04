@@ -7,7 +7,6 @@ import {
   Heart,
   ShieldAlert,
   ShoppingBag,
-  Sparkles,
   Star,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';

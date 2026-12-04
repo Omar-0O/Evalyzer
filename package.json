@@ -15,7 +15,9 @@
     "build": "npm run build --workspace=@evalyzer/shared && npm run build --workspace=@evalyzer/server && npm run build --workspace=@evalyzer/consumer && npm run build --workspace=@evalyzer/portal",
     "test": "npm run test --workspace=@evalyzer/server",
     "db:seed": "npm run db:seed --workspace=@evalyzer/server",
-    "setup": "npm run build --workspace=@evalyzer/shared && npm run db:generate --workspace=@evalyzer/server && npm run db:seed"
+    "setup": "npm run build --workspace=@evalyzer/shared && npm run db:generate --workspace=@evalyzer/server && npm run db:seed",
+    "deploy:cloudflare": "node scripts/deploy-cloudflare.mjs --target=all",
+    "deploy:mobile": "node scripts/deploy-cloudflare.mjs --target=mobile"
   },
   "devDependencies": {
     "concurrently": "8.2.2",

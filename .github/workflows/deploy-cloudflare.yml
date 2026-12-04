@@ -1,0 +1,74 @@
+name: Deploy Evalyzer to Cloudflare Workers
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Which Cloudflare Worker target(s) to deploy'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - mobile
+          - portal
+          - consumer
+
+jobs:
+  deploy-cloudflare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Cloudflare deployment secrets
+        id: check_secrets
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping Cloudflare auto-deploy: add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets to enable automated deployment on push."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.check_secrets.outputs.configured == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Node workspace dependencies
+        if: steps.check_secrets.outputs.configured == 'true'
+        run: npm install --legacy-peer-deps
+
+      - name: Build shared, consumer, and portal bundles
+        if: steps.check_secrets.outputs.configured == 'true'
+        run: |
+          npm run build --workspace=@evalyzer/shared
+          npm run build --workspace=@evalyzer/consumer
+          npm run build --workspace=@evalyzer/portal
+
+      - uses: subosito/flutter-action@v2
+        if: steps.check_secrets.outputs.configured == 'true' && (inputs.target == 'all' || inputs.target == 'mobile' || github.event_name == 'push')
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Build Flutter Consumer Web bundle
+        if: steps.check_secrets.outputs.configured == 'true' && (inputs.target == 'all' || inputs.target == 'mobile' || github.event_name == 'push')
+        working-directory: apps/mobile
+        run: |
+          flutter pub get
+          flutter build web --no-tree-shake-icons --dart-define=API_BASE_URL=https://evalyzer-mobile.omar-nail774.workers.dev/api
+
+      - name: Deploy targets to Cloudflare Workers Static Assets
+        if: steps.check_secrets.outputs.configured == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          EVALYZER_API_ORIGIN: ${{ vars.EVALYZER_API_ORIGIN || secrets.EVALYZER_API_ORIGIN }}
+        run: node scripts/deploy-cloudflare.mjs --target=${{ inputs.target || 'all' }}

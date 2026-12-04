@@ -30,7 +30,12 @@ export function createApp() {
   app.use(
     cors({
       origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin) || /^http:\/\/localhost:\d+$/.test(origin)) {
+        if (
+          !origin ||
+          allowedOrigins.includes(origin) ||
+          /^http:\/\/localhost:\d+$/.test(origin) ||
+          /^https:\/\/[a-z0-9-]+\.omar-nail774\.workers\.dev$/.test(origin)
+        ) {
           callback(null, true);
           return;
         }
