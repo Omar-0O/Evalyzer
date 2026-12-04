@@ -68,6 +68,10 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
 
 export const authRouter = Router();
 
+function allowDemoAuthHints(): boolean {
+  return process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEMO_AUTH_CODES === 'true';
+}
+
 export function normalizePhoneDigits(raw: string): string {
   const digits = String(raw || '').replace(/\D/g, '');
   if (digits.startsWith('20') && digits.length === 12) {
@@ -329,12 +333,13 @@ authRouter.post('/phone-otp/request', async (req, res) => {
   });
 
   const hasExternalSms = Boolean(process.env.SMS_WEBHOOK_URL);
+  const showDevOtp = !hasExternalSms && allowDemoAuthHints();
   res.json({
     sent: true,
     phone: normalized,
     expiresInSeconds: 300,
     deliveryMode: hasExternalSms ? 'LIVE_SMS' : 'SIMULATION',
-    ...(hasExternalSms ? {} : { devOtp: code }),
+    ...(showDevOtp ? { devOtp: code } : {}),
   });
 });
 
@@ -614,7 +619,7 @@ authRouter.post('/forgot-password', async (req, res) => {
       },
     });
     void triggerWorkflowWebhook('auth.password_reset_requested', { email });
-    if (!process.env.N8N_WEBHOOK_URL) {
+    if (!process.env.N8N_WEBHOOK_URL && allowDemoAuthHints()) {
       devResetCode = code;
     }
   }

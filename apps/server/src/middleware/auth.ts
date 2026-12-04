@@ -3,11 +3,19 @@ import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../lib/prisma.js';
 
-const DEV_FALLBACK_SECRET = 'evalyzer-eva-clinical-luxury-super-secret-jwt-key-2026';
-if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
-  throw new Error('JWT_SECRET environment variable must be set in production');
+export const DEV_FALLBACK_SECRET = 'evalyzer-eva-clinical-luxury-super-secret-jwt-key-2026';
+
+export function assertValidProductionSecret(secret = process.env.JWT_SECRET, nodeEnv = process.env.NODE_ENV): void {
+  if (nodeEnv === 'production') {
+    const trimmed = secret?.trim() || '';
+    if (!trimmed || trimmed === DEV_FALLBACK_SECRET || trimmed.length < 32) {
+      throw new Error('JWT_SECRET must be set to a strong secret (>= 32 chars, not the dev default) in production');
+    }
+  }
 }
-const JWT_SECRET = process.env.JWT_SECRET || DEV_FALLBACK_SECRET;
+
+assertValidProductionSecret();
+const JWT_SECRET = process.env.JWT_SECRET?.trim() || DEV_FALLBACK_SECRET;
 
 export interface AuthUserPayload {
   userId: string;

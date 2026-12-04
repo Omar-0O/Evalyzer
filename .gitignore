@@ -5,6 +5,8 @@ build/
 .env.local
 *.db
 *.db-journal
+*.db-shm
+*.db-wal
 coverage/
 .DS_Store
 Thumbs.db

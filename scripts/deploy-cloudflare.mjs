@@ -10,6 +10,39 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const MAX_ASSET_BYTES = 25 * 1024 * 1024;
 const COMPATIBILITY_DATE = '2026-12-04';
 
+const EDGE_HEADERS = [
+  '/*',
+  '  Strict-Transport-Security: max-age=31536000; includeSubDomains',
+  '  X-Content-Type-Options: nosniff',
+  '  Referrer-Policy: strict-origin-when-cross-origin',
+  '  X-Frame-Options: SAMEORIGIN',
+  '  Permissions-Policy: camera=(self), microphone=(self), geolocation=(self)',
+  '',
+  '/',
+  '  Cache-Control: no-cache, no-store, must-revalidate',
+  '',
+  '/index.html',
+  '  Cache-Control: no-cache, no-store, must-revalidate',
+  '',
+  '/flutter_bootstrap.js',
+  '  Cache-Control: no-cache, no-store, must-revalidate',
+  '',
+  '/flutter_service_worker.js',
+  '  Cache-Control: no-cache, no-store, must-revalidate',
+  '',
+  '/version.json',
+  '  Cache-Control: no-cache, no-store, must-revalidate',
+  '',
+  '/manifest.json',
+  '  Cache-Control: no-cache, no-store, must-revalidate',
+  '',
+  '/assets/*',
+  '  Cache-Control: public, max-age=31536000, immutable',
+  '',
+  '/canvaskit/*',
+  '  Cache-Control: public, max-age=31536000, immutable',
+].join('\n');
+
 const TARGETS = {
   consumer: {
     workerName: 'evalyzer-consumer',
@@ -169,6 +202,7 @@ async function deployTarget(key, { accountId, apiToken, apiOrigin, workerCode, d
       config: {
         not_found_handling: 'single-page-application',
         run_worker_first: ['/api', '/api/*', '/products/*'],
+        _headers: EDGE_HEADERS,
       },
     },
     bindings,

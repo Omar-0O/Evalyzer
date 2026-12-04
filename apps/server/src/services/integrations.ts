@@ -42,7 +42,8 @@ export async function fetchWeatherContext(region: string = 'CAIRO'): Promise<Wea
   if (key && key.trim().length > 5) {
     try {
       const resp = await fetch(
-        `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(fallback.city)},EG&units=metric&appid=${key}`
+        `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(fallback.city)},EG&units=metric&appid=${key}`,
+        { signal: AbortSignal.timeout(8000) }
       );
       if (resp.ok) {
         const json: any = await resp.json();
@@ -112,6 +113,7 @@ export async function processPaymentAdapter(params: {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ api_key: paymobKey }),
+        signal: AbortSignal.timeout(8000),
       });
       if (authRes.ok) {
         const authJson: any = await authRes.json();
@@ -129,6 +131,7 @@ export async function processPaymentAdapter(params: {
             merchant_order_id: params.orderNumber,
             items: [],
           }),
+          signal: AbortSignal.timeout(8000),
         });
 
         if (orderRes.ok) {
@@ -159,6 +162,7 @@ export async function processPaymentAdapter(params: {
               currency: 'EGP',
               integration_id: Number(integrationId),
             }),
+            signal: AbortSignal.timeout(8000),
           });
 
           if (payKeyRes.ok) {
@@ -173,7 +177,7 @@ export async function processPaymentAdapter(params: {
         }
       }
     } catch (err) {
-      console.warn('Paymob integration fallback to simulation:', err);
+      console.warn('Paymob integration fallback to simulation:', err instanceof Error ? err.message : String(err));
     }
   }
 
@@ -213,8 +217,10 @@ export function verifyPaymobHmac(obj: any, receivedHmac: string): boolean {
     .map((v) => String(v ?? ''))
     .join('');
 
-  const expected = crypto.createHmac('sha512', secret).update(concatenated).digest('hex');
-  return expected.toLowerCase() === String(receivedHmac).trim().toLowerCase();
+  const expectedBuf = Buffer.from(crypto.createHmac('sha512', secret).update(concatenated).digest('hex').toLowerCase(), 'utf8');
+  const receivedBuf = Buffer.from(String(receivedHmac).trim().toLowerCase(), 'utf8');
+  if (expectedBuf.length !== receivedBuf.length) return false;
+  return crypto.timingSafeEqual(expectedBuf, receivedBuf);
 }
 
 export async function sendPushNotificationAdapter(params: {
@@ -236,6 +242,7 @@ export async function sendPushNotificationAdapter(params: {
           to: params.deviceToken,
           notification: { title: params.title, body: params.body },
         }),
+        signal: AbortSignal.timeout(8000),
       });
       return { delivered: resp.ok, mode: 'LIVE' };
     } catch {
@@ -257,6 +264,7 @@ export async function syncExternalInventoryAdapter(params: {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...params, timestamp: new Date().toISOString() }),
+      signal: AbortSignal.timeout(8000),
     });
     return { synced: resp.ok, mode: 'LIVE' };
   } catch {
@@ -272,6 +280,7 @@ export async function triggerWorkflowWebhook(event: string, payload: Record<stri
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ event, timestamp: new Date().toISOString(), payload }),
+      signal: AbortSignal.timeout(8000),
     });
     return { triggered: true, mode: 'LIVE' as const };
   } catch {
@@ -316,7 +325,7 @@ export async function createGeminiSessionToken(): Promise<{
       };
     }
   } catch (err) {
-    console.warn('Gemini ephemeral token creation failed; falling back to simulation (API key never exposed):', err);
+    console.warn('Gemini ephemeral token creation failed; falling back to simulation:', err instanceof Error ? err.message : String(err));
   }
 
   return {
@@ -371,7 +380,7 @@ Return ONLY valid JSON with key "educationalObservations" as an array of 2 objec
         };
       }
     } catch (err) {
-      console.warn('Gemini Vision transient awareness fallback to simulation:', err);
+      console.warn('Gemini Vision transient awareness fallback to simulation:', err instanceof Error ? err.message : String(err));
     }
   }
 

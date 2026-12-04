@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: evalyzer-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: "4000"
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: https://evalyzer-consumer.omar-nail774.workers.dev,https://evalyzer-portal.omar-nail774.workers.dev
+      - key: GEMINI_API_KEY
+        sync: false

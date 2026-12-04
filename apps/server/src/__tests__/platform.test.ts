@@ -2,6 +2,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
 import { createApp } from '../app.js';
+import { assertValidProductionSecret, DEV_FALLBACK_SECRET } from '../middleware/auth.js';
+import { verifyPaymobHmac } from '../services/integrations.js';
 import { filterAndScoreProducts, ProductCandidate } from '../services/recommendationEngine.js';
 
 const app = createApp();
@@ -567,5 +569,54 @@ describe('Evalyzer Full-Stack API & RBAC Integration Tests', () => {
       .set('Authorization', `Bearer ${pharmLogin.body.token}`);
     const stockAfterCancel = invAfterCancelRes.body.find((i: any) => i.productId === prod.id)?.stockQty;
     assert.equal(stockAfterCancel, stockBefore);
+  });
+
+  it('exposes /health & /api/health with live DB status, JSON 404 for unknown API routes, and strict production security guards', async () => {
+    const [apiHealth, rootHealth, notFound] = await Promise.all([
+      request(app).get('/api/health'),
+      request(app).get('/health'),
+      request(app).get('/api/non-existent-endpoint'),
+    ]);
+
+    assert.equal(apiHealth.status, 200);
+    assert.equal(apiHealth.body.status, 'ok');
+    assert.equal(apiHealth.body.db, 'connected');
+    assert.equal(apiHealth.body.version, '2.2.0');
+    assert.equal(typeof apiHealth.body.uptimeSec, 'number');
+
+    assert.equal(rootHealth.status, 200);
+    assert.equal(rootHealth.body.db, 'connected');
+
+    assert.equal(notFound.status, 404);
+    assert.equal(notFound.body.error, 'API route not found');
+
+    assert.equal(verifyPaymobHmac({ id: '1' }, 'invalid-short-sig'), false);
+    assert.throws(() => assertValidProductionSecret(DEV_FALLBACK_SECRET, 'production'));
+    assert.throws(() => assertValidProductionSecret('too-short', 'production'));
+    assert.doesNotThrow(() => assertValidProductionSecret('a-strong-production-secret-at-least-32-chars', 'production'));
+
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevAllowDemo = process.env.ALLOW_DEMO_AUTH_CODES;
+    try {
+      process.env.NODE_ENV = 'production';
+      delete process.env.ALLOW_DEMO_AUTH_CODES;
+      const otpRes = await request(app)
+        .post('/api/auth/phone-otp/request')
+        .send({ phone: '01099887766' });
+      assert.equal(otpRes.status, 200);
+      assert.equal(otpRes.body.sent, true);
+      assert.equal(otpRes.body.devOtp, undefined);
+    } finally {
+      if (prevNodeEnv === undefined) {
+        delete process.env.NODE_ENV;
+      } else {
+        process.env.NODE_ENV = prevNodeEnv;
+      }
+      if (prevAllowDemo === undefined) {
+        delete process.env.ALLOW_DEMO_AUTH_CODES;
+      } else {
+        process.env.ALLOW_DEMO_AUTH_CODES = prevAllowDemo;
+      }
+    }
   });
 });

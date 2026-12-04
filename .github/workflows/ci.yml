@@ -9,9 +9,24 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: evalyzer
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
     env:
-      DATABASE_URL: "file:./dev.db"
-      JWT_SECRET: "ci-test-jwt-secret-key-evalyzer-2026"
+      DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/evalyzer"
+      DIRECT_URL: "postgresql://postgres:postgres@localhost:5432/evalyzer"
+      JWT_SECRET: "ci-test-jwt-secret-key-evalyzer-2026-strong"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,12 +34,16 @@ jobs:
           node-version: 22
           cache: npm
       - name: Install dependencies
-        run: npm install
-      - name: Initialize SQLite schema & seed
-        run: npm run setup
+        run: npm install --legacy-peer-deps
+      - name: Build shared package & push PostgreSQL schema + seed
+        run: |
+          npm run build --workspace=@evalyzer/shared
+          npx prisma generate --schema=apps/server/prisma/schema.prisma
+          npx prisma db push --schema=apps/server/prisma/schema.prisma --accept-data-loss
+          npm run db:seed
       - name: Run Engine & API Tests
         run: npm test
-      - name: Build all workspaces
+      - name: Build all JS/TS workspaces
         run: npm run build
 
   flutter-mobile:

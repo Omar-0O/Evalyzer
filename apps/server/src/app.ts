@@ -5,6 +5,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { MEDICAL_DISCLAIMER } from '@evalyzer/shared';
+import { prisma } from './lib/prisma.js';
 import { recordApiLatency } from './lib/metrics.js';
 import { authRouter } from './routes/auth.js';
 import { aiRouter } from './routes/ai.js';
@@ -20,6 +21,7 @@ const __dirname = path.dirname(__filename);
 
 export function createApp() {
   const app = express();
+  app.disable('x-powered-by');
   app.set('trust proxy', 1);
 
   const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://localhost:5174')
@@ -31,10 +33,11 @@ export function createApp() {
   app.use(
     cors({
       origin: (origin, callback) => {
+        const allowLocalhost = process.env.NODE_ENV !== 'production' || process.env.ALLOW_LOCALHOST_CORS === 'true';
         if (
           !origin ||
           allowedOrigins.includes(origin) ||
-          /^http:\/\/localhost:\d+$/.test(origin) ||
+          (allowLocalhost && /^http:\/\/localhost:\d+$/.test(origin)) ||
           /^https:\/\/[a-z0-9-]+\.omar-nail774\.workers\.dev$/.test(origin)
         ) {
           callback(null, true);
@@ -46,7 +49,7 @@ export function createApp() {
     })
   );
   app.use(express.json({ limit: '6mb' }));
-  app.use('/products', express.static(path.resolve(__dirname, '../../consumer/public/products')));
+  app.use('/products', express.static(path.resolve(__dirname, '../../consumer/public/products'), { maxAge: '1d', etag: true }));
 
   app.use('/api', (req, res, next) => {
     const start = process.hrtime.bigint();
@@ -81,15 +84,26 @@ export function createApp() {
   app.use('/api/auth/forgot-password', authRateLimiter);
   app.use('/api/auth/reset-password', authRateLimiter);
 
-  app.get('/api/health', (_req, res) => {
-    res.json({
-      status: 'ok',
+  const healthHandler = async (_req: express.Request, res: express.Response) => {
+    let db: 'connected' | 'disconnected' = 'connected';
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+    } catch {
+      db = 'disconnected';
+    }
+    const healthy = db === 'connected';
+    res.status(healthy ? 200 : 503).json({
+      status: healthy ? 'ok' : 'degraded',
+      db,
       service: 'Evalyzer API Server',
-      version: '2.1.0',
+      version: '2.2.0',
+      uptimeSec: Math.floor(process.uptime()),
       disclaimer: MEDICAL_DISCLAIMER,
       timestamp: new Date().toISOString(),
     });
-  });
+  };
+  app.get('/health', healthHandler);
+  app.get('/api/health', healthHandler);
 
   app.use('/api/auth', authRouter);
   app.use('/api/ai', aiRouter);
@@ -100,9 +114,21 @@ export function createApp() {
   app.use('/api/admin', adminRouter);
   app.use('/api/analytics', analyticsRouter);
 
+  app.use('/api', (req, res) => {
+    res.status(404).json({ error: 'API route not found', path: req.originalUrl });
+  });
+
   app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     if (err?.message?.includes('CORS')) {
       res.status(403).json({ error: err.message });
+      return;
+    }
+    if (err?.type === 'entity.parse.failed') {
+      res.status(400).json({ error: 'Invalid JSON payload' });
+      return;
+    }
+    if (err?.type === 'entity.too.large') {
+      res.status(413).json({ error: 'Request payload too large' });
       return;
     }
     console.error('Unhandled API Error:', err);

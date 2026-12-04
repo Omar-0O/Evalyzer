@@ -162,3 +162,18 @@ node scripts/deploy-cloudflare.mjs --target=all --dry-run
 CLOUDFLARE_ACCOUNT_ID="<id>" CLOUDFLARE_API_TOKEN="<token>" npm run deploy:cloudflare
 CLOUDFLARE_ACCOUNT_ID="<id>" CLOUDFLARE_API_TOKEN="<token>" npm run deploy:consumer
 ```
+
+---
+
+## 🔒 Production Readiness & 24/7 Backend Hosting
+
+`@evalyzer/server` and `cloudflare/worker.js` are hardened for production:
+- **Startup & Lifecycle:** Validates `DATABASE_URL` and strong `JWT_SECRET` (`>= 32` chars, rejects dev fallback) when `NODE_ENV=production`; binds `0.0.0.0`; gracefully closes HTTP connections and `prisma.$disconnect()` on `SIGTERM`/`SIGINT`.
+- **Health & Observability:** `/health` and `/api/health` execute a live PostgreSQL query (`SELECT 1`), returning `200 { status: "ok", db: "connected" }` or `503 { status: "degraded" }`; JSON `404` handler for unknown `/api/*` routes; Cloudflare Edge Worker catches upstream failures cleanly (`502` JSON) and injects `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`, and smart `Cache-Control`.
+- **Security Guards:** Suppresses `devOtp` / `devResetCode` hints when `NODE_ENV=production` (unless `ALLOW_DEMO_AUTH_CODES=true`), locks down `localhost` CORS in production, verifies Paymob HMAC signatures with `crypto.timingSafeEqual`, and bounds all outbound fetch calls with 8s timeouts.
+
+### 1-Click 24/7 Backend Hosting (Railway / Render / Docker)
+To replace any temporary local tunnel with a 24/7 backend:
+1. Deploy the root [`Dockerfile`](Dockerfile) directly using [`railway.json`](railway.json) (Railway) or [`render.yaml`](render.yaml) (Render) — both use `/health` as the container healthcheck.
+2. Set the required production environment variables from [`.env.example`](.env.example): `NODE_ENV=production`, `DATABASE_URL`, `DIRECT_URL`, strong `JWT_SECRET`, `CORS_ORIGINS=https://evalyzer-consumer.omar-nail774.workers.dev,https://evalyzer-portal.omar-nail774.workers.dev`, and optional `GEMINI_API_KEY`.
+3. Update `API_ORIGIN` on Cloudflare Workers (`evalyzer-consumer` & `evalyzer-portal`) to your persistent HTTPS backend URL (`EVALYZER_API_ORIGIN`).
